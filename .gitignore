@@ -50,3 +50,6 @@ Thumbs.db
 node_modules/
 dist/
 build/
+
+# Generated inference test results
+inference_test_outputs/

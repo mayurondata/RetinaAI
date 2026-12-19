@@ -478,7 +478,8 @@ class RetinaAnalyzer:
     def __init__(
         self,
         model,
-        cdr_threshold=0.69
+        cdr_threshold=0.69,
+        model_name="MobileNetV2 U-Net"
     ):
 
         self.model = model
@@ -489,9 +490,10 @@ class RetinaAnalyzer:
         ).device
 
         self.cdr_threshold = cdr_threshold
-
+        self.model_name = model_name
 
     # Basic input validation
+
     @staticmethod
     def validate_image(image):
 
@@ -529,8 +531,8 @@ class RetinaAnalyzer:
 
         return True
 
-
     # Generate segmentation contour overlay
+
     @staticmethod
     def create_overlay(image, od_mask, oc_mask):
 
@@ -570,8 +572,8 @@ class RetinaAnalyzer:
 
         return overlay
 
-
     # Complete inference pipeline
+
     @torch.inference_mode()
     def predict(self, image):
 
@@ -630,7 +632,7 @@ class RetinaAnalyzer:
             )
 
         # Experimental indicator, not a diagnosis
-        if valid_prediction:
+        if valid_prediction and self.cdr_threshold is not None:
 
             threshold_exceeded = bool(
                 vertical_cdr >= self.cdr_threshold
@@ -655,7 +657,7 @@ class RetinaAnalyzer:
                 else "needs_review"
             ),
 
-            "model": "MobileNetV2 U-Net",
+            "model": self.model_name,
 
             "vertical_cdr": (
                 float(vertical_cdr)
