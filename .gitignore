@@ -1,0 +1,52 @@
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Model weights and checkpoints
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+checkpoints/
+
+# Datasets and user uploads
+data/
+datasets/
+uploads/
+temp/
+outputs/
+
+# Exclude demo image until redistribution rights are verified
+assets/demo_fundus.png
+
+# Logs
+*.log
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Frontend dependencies (future)
+node_modules/
+dist/
+build/

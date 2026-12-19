@@ -1,0 +1,45 @@
+{
+    "frozen_config": {
+        "selected_model": "MobileNetV2 U-Net",
+        "dataset": "Drishti-GS",
+        "training_samples": 40,
+        "validation_samples": 10,
+        "testing_samples": 51,
+        "crop_size": 700,
+        "image_size": 512,
+        "clahe_clip_limit": 2.0,
+        "clahe_tile_grid": [
+            8,
+            8
+        ],
+        "normalization_mean": [
+            0.485,
+            0.456,
+            0.406
+        ],
+        "normalization_std": [
+            0.229,
+            0.224,
+            0.225
+        ],
+        "threshold": 0.5,
+        "postprocessing": [
+            "Largest Connected Component",
+            "Optic Cup contained within Optic Disc"
+        ],
+        "primary_measurement": "Vertical CDR",
+        "checkpoint_hashes": {
+            "Vanilla U-Net": "6ea77646b7dca2183a1e89d1551981a4ab9f8e32601cd0125f29ef242224eec5",
+            "MobileNetV2 U-Net": "f23b06ebf12db4926012599c9065739b495117553193aa639e6fbf2d646c744a",
+            "ResNet34 U-Net": "d5fb43505c277fa07738efa4299435a61202ce410136030395938c42b3233d0b",
+            "Attention U-Net": "5f83baca0d484283795f42fdea0f0490095fccbc2977856c93e1b5aea68f88a6"
+        },
+        "deferred_architectures": {
+            "GlauNet": "Original repository inaccessible (HTTP 404)"
+        }
+    },
+    "cdr_threshold": 0.69,
+    "model_name": "MobileNetV2 U-Net",
+    "expected_parameters": 4135202,
+    "checkpoint_epoch": 40
+}

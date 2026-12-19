@@ -1,0 +1,6 @@
+segmentation-models-pytorch==0.5.0
+albumentations==2.0.8
+opencv-python-headless==5.1.0.95
+numpy==2.4.6
+Pillow==11.3.0
+streamlit==1.55.0
