@@ -83,7 +83,7 @@ MobileNetV2 U-Net also recorded a vCDR RMSE of 0.0609, valid CDR estimates on 51
 
 Dice measures mask overlap with the annotated reference; vCDR MAE measures absolute error in vertical CDR estimation. These are dataset-level results, not confidence scores for individual uploaded images.
 
-**Evidence boundary:** These metrics are retained from the research notebook, not recalculated by the V2 application or CI. Checkpoint compatibility and real-image inference have been verified locally for all four models, but the complete held-out evaluation still needs to be rerun against the exact frozen checkpoints and deployed preprocessing. In particular, the historical Attention U-Net comparison records an epoch that differs from the locally verified epoch-76 checkpoint; its metric-to-checkpoint provenance is pending audit. External validation and clinical validation remain outstanding.
+**Evidence boundary:** These metrics are historical research results, not a fresh evaluation by the V2 application or CI. On 20 December 2026, all four frozen checkpoint hashes and epochs, saved validation/ablation summaries and held-out aggregates were checked. An Attention U-Net baseline reporting error (epoch 27 instead of 76, with stale metrics) was corrected in separate audited copies; the original records were preserved and all four held-out summaries matched. This audit reaggregated saved records, not new predictions. A complete held-out reevaluation of the deployed pipeline, external validation and clinical validation remain outstanding. See [Experimental results and audit trail](docs/EXPERIMENTAL_RESULTS.md).
 
 ## Recorded computational efficiency
 
@@ -139,7 +139,9 @@ RetinaAI/
 ├── .streamlit/                    # Streamlit configuration
 ├── assets/                        # Local authorized demo image (optional)
 ├── models/                        # Local frozen checkpoints
-├── docs/                          # Project documentation
+├── docs/                          # Technical documentation
+├── scripts/
+│   └── audit_retinaai_research.py  # Local research aggregation audit
 ├── retinaai/
 │   ├── __init__.py
 │   ├── architectures.py           # Custom training-compatible architectures
@@ -166,7 +168,7 @@ RetinaAI/
 └── README.md
 ```
 
-A local `research/` directory is being organized separately. Its contents are not included in this documented public setup.
+A local `research/` directory contains the original private exports and separate audited copies. Its contents are not included in this public setup.
 
 ## Installation (V2 development branch)
 
@@ -276,6 +278,17 @@ python test_real_inference.py
 
 These checks cover software behavior and model compatibility; passing tests does not validate segmentation quality or clinical usefulness.
 
+## Technical documentation
+
+- [System architecture](docs/ARCHITECTURE.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Dataset and preprocessing](docs/DATASET.md)
+- [Experimental results and audit trail](docs/EXPERIMENTAL_RESULTS.md)
+- [Reproducibility guide](docs/REPRODUCIBILITY.md)
+- [Testing and CI](docs/TESTING.md)
+
+With the authorized local research files and checkpoints present, the aggregation audit can be run from the repository root using `python scripts/audit_retinaai_research.py`. It creates new audited summaries without changing historical files and is separate from the pytest suite.
+
 ## Technology stack
 
 - Python, PyTorch, torchvision and Segmentation Models PyTorch
@@ -301,7 +314,9 @@ These checks cover software behavior and model compatibility; passing tests does
 - [x] Frozen model registry and checkpoint verification
 - [x] CPU-compatible Streamlit single-model and comparison dashboard
 - [x] Local automated tests and GitHub Actions CI
-- [ ] Research artifact organization and provenance audit
+- [x] Research aggregate audit and correction trail
+- [x] Technical documentation
+- [ ] Review permissions and organize research artifacts for release
 - [ ] Reproducible held-out evaluation of the deployed pipeline
 - [ ] External dataset validation
 - [ ] Docker containerization

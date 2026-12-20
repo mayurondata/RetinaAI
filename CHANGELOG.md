@@ -15,6 +15,8 @@ All notable changes to RetinaAI will be documented here.
 - Checkpoint inspection, four-model verification, model loader testing and real-image inference scripts.
 - Automated pytest suite covering quality checks, model loader behavior, core processing, synthetic inference and real-checkpoint integration.
 - GitHub Actions CI for the asset-independent tests on the development branch.
+- Technical documentation: architecture, model card, dataset, experimental results, reproducibility, and testing.
+- Opt-in local research aggregation audit script; original research files preserved.
 
 ### Changed
 
@@ -23,6 +25,10 @@ All notable changes to RetinaAI will be documented here.
 - The V2 dashboard uses research-oriented morphological measurements rather than threshold flags or diagnostic labels.
 - Generated inference outputs and private model/data assets remain excluded from version control.
 - README now describes the V2 development state and separates recorded research metrics from software verification.
+
+### Fixed
+
+- Corrected historical Attention U-Net validation reporting in separate audited exports: checkpoint epoch 27 to 76, with eleven baseline fields recalculated from saved validation records. Dependent architecture and combined benchmark summaries were updated; original exports remain unchanged.
 
 ### Verified
 
@@ -33,12 +39,13 @@ All notable changes to RetinaAI will be documented here.
 - Local real-checkpoint integration tests: 4 passed.
 - Complete local automated test suite: 56 passed.
 - GitHub Actions CI: successful on the development branch (commit `32c5feb`).
+- Local research aggregation audit: all four frozen checkpoints, validation/ablation records and held-out summaries passed on 2026-12-20. This verifies saved records, not a fresh evaluation of model predictions.
 
 These are software verification results, not new segmentation accuracy or clinical validation results.
 
 ### Pending
 
-- Research artifact organization, distribution permissions and checkpoint-to-metric provenance audit.
+- Research artifact organization and distribution permissions; full prediction-level provenance and deployed evaluation remain pending.
 - Reproducible held-out evaluation of the deployed pipeline and external dataset validation.
 - Docker containerization.
 - FastAPI inference backend.
