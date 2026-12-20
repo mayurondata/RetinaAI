@@ -2,18 +2,49 @@
 
 All notable changes to RetinaAI will be documented here.
 
-## [Unreleased]
+## [Unreleased] — V2 development
 
-### Planned
+### Added
 
-- FastAPI inference backend
-- React and TypeScript dashboard
-- Automated testing
-- External dataset validation
-- ONNX model export
-- Docker containerization
-- CI/CD integration
-- Cloud deployment
+- Training-compatible custom Vanilla U-Net and Attention U-Net architecture definitions.
+- Generalized model registry and loader for Vanilla U-Net, MobileNetV2 U-Net, ResNet34 U-Net and Attention U-Net.
+- Per-model checkpoint verification, including SHA-256 integrity, frozen preprocessing metadata, strict state-dictionary loading and expected parameter counts.
+- Single-model selection and multi-model comparative analysis in the main Streamlit application.
+- Side-by-side ROI segmentation overlays, OD/OC masks, quantitative measurements and processing times.
+- Comparative CSV, JSON and ZIP downloads, alongside per-model exports.
+- Checkpoint inspection, four-model verification, model loader testing and real-image inference scripts.
+- Automated pytest suite covering quality checks, model loader behavior, core processing, synthetic inference and real-checkpoint integration.
+- GitHub Actions CI for the asset-independent tests on the development branch.
+
+### Changed
+
+- MobileNetV2 U-Net remains the preferred default, while all four architectures can now run in the application.
+- The generalized loader preserves the existing V1 loader calling convention.
+- The V2 dashboard uses research-oriented morphological measurements rather than threshold flags or diagnostic labels.
+- Generated inference outputs and private model/data assets remain excluded from version control.
+- README now describes the V2 development state and separates recorded research metrics from software verification.
+
+### Verified
+
+- Four-model checkpoint compatibility: 4/4 passed.
+- Generalized loader and V1 backward compatibility: passed.
+- Four-model real fundus image inference: 4/4 passed.
+- Asset-independent automated tests: 52 passed.
+- Local real-checkpoint integration tests: 4 passed.
+- Complete local automated test suite: 56 passed.
+- GitHub Actions CI: successful on the development branch (commit `32c5feb`).
+
+These are software verification results, not new segmentation accuracy or clinical validation results.
+
+### Pending
+
+- Research artifact organization, distribution permissions and checkpoint-to-metric provenance audit.
+- Reproducible held-out evaluation of the deployed pipeline and external dataset validation.
+- Docker containerization.
+- FastAPI inference backend.
+- React and TypeScript dashboard.
+- ONNX model export and performance assessment.
+- Cloud deployment and continuous delivery.
 
 ## [1.0.0] - 2026-12-19
 
