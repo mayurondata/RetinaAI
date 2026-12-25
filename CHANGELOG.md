@@ -2,7 +2,7 @@
 
 All notable changes to RetinaAI will be documented here.
 
-## [Unreleased] — V2 development
+## [2.0.0] - 2026-12-25
 
 ### Added
 
@@ -17,7 +17,7 @@ All notable changes to RetinaAI will be documented here.
 - Comparative CSV, JSON and ZIP downloads, alongside per-model exports.
 - Checkpoint inspection, four-model verification, model loader testing and real-image inference scripts.
 - Automated pytest suite covering quality checks, model loader behavior, core processing, synthetic inference and real-checkpoint integration.
-- GitHub Actions CI for the asset-independent tests on the development branch.
+- GitHub Actions CI for asset-independent tests on main and develop.
 - Technical documentation: architecture, model card, dataset, experimental results, reproducibility, and testing.
 - Opt-in local research aggregation audit script; original research files preserved.
 
@@ -27,7 +27,7 @@ All notable changes to RetinaAI will be documented here.
 - The generalized loader preserves the existing V1 loader calling convention.
 - The V2 dashboard uses research-oriented morphological measurements rather than threshold flags or diagnostic labels.
 - Generated inference outputs and private model/data assets remain excluded from version control.
-- README now describes the V2 development state and separates recorded research metrics from software verification.
+- README now describes the V2 application and separates recorded research metrics from software verification.
 
 ### Fixed
 
@@ -41,7 +41,8 @@ All notable changes to RetinaAI will be documented here.
 - Asset-independent automated tests: 52 passed.
 - Local real-checkpoint integration tests: 4 passed.
 - Complete local automated test suite: 56 passed.
-- GitHub Actions CI: successful on the development branch (commit `32c5feb`).
+- Both CI workflows passed on main at `7bf50f2`.
+- Ten additional API tests passed locally. All 12 demo measurements matched direct inference across four models.
 - Local research aggregation audit: all four frozen checkpoints, validation/ablation records and held-out summaries passed on 2026-12-20. This verifies saved records, not a fresh evaluation of model predictions.
 
 These are software verification results, not new segmentation accuracy or clinical validation results.

@@ -49,7 +49,7 @@ The real-image regression checks binary masks, original image dimensions, ROI ou
 | Total local pytest suite | 56 passed |
 | Four-model checkpoint compatibility | 4/4 passed |
 | Generalized loader and backward compatibility | Passed |
-| GitHub Actions | Successful on develop, commit 32c5feb |
+| GitHub Actions | Core and API checks passed on main at 7bf50f2 |
 
 The tests were verified with Windows Python 3.13.14 and pytest 9.2.0; the CI configuration uses Ubuntu, Python 3.13 and CPU PyTorch dependencies. The CI workflow file is `.github/workflows/ci.yml`; it runs on pushes and pull requests to develop and main. It intentionally excludes integration tests requiring private assets.
 
