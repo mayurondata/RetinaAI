@@ -1,7 +1,7 @@
 # Model card — RetinaAI segmentation model family
 
 **Author:** Mayuresh Joshi  
-**Status:** V2 development; research and educational use only.  
+**Version 2.0.0** · Research and educational use only.
 **Task:** Two-channel optic disc and optic cup segmentation from retinal color fundus photographs.
 
 ## Checkpoints

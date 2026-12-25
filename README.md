@@ -1,10 +1,11 @@
 # RetinaAI — Retinal Fundus Image Segmentation
 
-[![RetinaAI CI](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml)
+[![RetinaAI CI](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml)
+[![API checks](https://github.com/mayurondata/RetinaAI/actions/workflows/retina-api.yml/badge.svg?branch=main)](https://github.com/mayurondata/RetinaAI/actions/workflows/retina-api.yml)
 
 RetinaAI is a research-oriented deep learning application for automated optic disc (OD) and optic cup (OC) segmentation from retinal fundus images. It estimates vertical and horizontal cup-to-disc ratios (CDR) and cup-to-disc area ratio, visualizes segmentation boundaries, and supports interactive comparison of four trained U-Net architectures.
 
-**Development status:** V2 is under development on the `develop` branch. The original V1 release remains part of the repository history.
+**Version 2.0.0** · Streamlit dashboard and local FastAPI service. Inference requires separately obtained, authorized model checkpoints.
 
 > Research and educational use only. RetinaAI has not been clinically validated. Its measurements are experimental estimates, not diagnoses, and must not be used to diagnose or rule out glaucoma.
 
@@ -172,14 +173,14 @@ RetinaAI/
 
 A local `research/` directory contains the original private exports and separate audited copies. Its contents are not included in this public setup.
 
-## Installation (V2 development branch)
+## Installation
 
 Python 3.13 was used for the verified Windows CPU environment and the CI workflow. Compatible CPU builds of PyTorch and torchvision are required.
 
 ### 1. Clone and create a virtual environment
 
 ```bash
-git clone -b develop https://github.com/mayurondata/RetinaAI.git
+git clone -b main https://github.com/mayurondata/RetinaAI.git
 cd RetinaAI
 python -m venv .venv
 ```
@@ -275,7 +276,7 @@ python -m pytest -v
 | Unit and synthetic inference tests | 52 passed |
 | Local real-checkpoint integration tests | 4 passed |
 | Complete local test suite | 56 passed |
-| GitHub Actions CI on `develop` | Successful |
+| Core and API workflows on `main` | Passed at `7bf50f2` |
 | Four-model checkpoint verification | 4/4 passed |
 | Real fundus image inference | 4/4 passed |
 
