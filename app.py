@@ -63,12 +63,19 @@ def clear_analysis():
     st.session_state.pop("analysis_errors", None)
 
 
+st.markdown("""
+<style>
+.block-container {max-width: 1240px; padding-top: 3.8rem; padding-bottom: 3rem;}
+[data-testid="stMetric"] {padding: .85rem 1rem; border: 1px solid rgba(127,145,158,.28);
+border-radius: 14px; background: rgba(22,158,145,.045);}
+[data-testid="stMetricValue"] {font-variant-numeric: tabular-nums; font-size: 1.75rem;}
+[data-testid="stImage"] img {border-radius: 12px;}
+[data-testid="stSidebar"] [data-testid="stMetric"] {padding: .45rem .7rem;}
+[data-testid="stSidebar"] [data-testid="stMetricValue"] {font-size: 1.25rem;}
+</style>
+""", unsafe_allow_html=True)
 st.title("RetinaAI")
-st.caption("Optic disc and optic cup segmentation")
-st.info(
-    "Research and educational use only. This application is not clinically "
-    "validated and must not be used for medical diagnosis."
-)
+st.caption("Optic disc and cup segmentation  ·  Research use only. This tool cannot diagnose or rule out glaucoma.")
 
 available_models = get_available_models()
 if not available_models:
@@ -78,12 +85,12 @@ if not available_models:
 
 # Both analysis modes share the same model registry and preprocessing.
 with st.sidebar:
-    st.header("Analysis mode")
+    st.header("Analysis settings")
     mode = st.radio(
         "Mode", ["Single model", "Compare models"], key="analysis_mode"
     )
     st.divider()
-    st.header("Segmentation models")
+    st.subheader("Segmentation models")
     if mode == "Single model":
         model_name = st.selectbox(
             "Architecture",
@@ -94,19 +101,15 @@ with st.sidebar:
         )
         selected_models = [model_name]
         info = get_model_info(model_name)
-        st.caption("Recommended default" if model_name == DEFAULT_MODEL else "Research alternative")
-        st.metric("Parameters", f"{info['parameters'] / 1_000_000:.2f} M")
-        st.metric("Checkpoint size", f"{info['size_mib']:.2f} MiB"
-                  if info["size_mib"] is not None else "Unavailable")
-        st.write(f"Checkpoint epoch: {info['epoch']}")
-        if model_name == DEFAULT_MODEL:
-            st.divider()
-            st.subheader("Drishti-GS test results")
-            st.metric("Optic Disc Dice", "96.79%")
-            st.metric("Optic Cup Dice", "89.57%")
-            st.metric("Mean Dice", "93.18%")
-            st.metric("Vertical CDR MAE", "0.04743")
-            st.caption("Aggregate results on 51 test images; not confidence scores for this image.")
+        with st.expander("Model details"):
+            st.write(f"{info['parameters']:,} parameters")
+            if info["size_mib"] is not None:
+                st.write(f"{info['size_mib']:.2f} MiB  ·  Epoch {info['epoch']}")
+            if model_name == DEFAULT_MODEL:
+                st.markdown("**Drishti-GS · 51 test images**")
+                st.write("Disc Dice 96.79%  ·  Cup Dice 89.57%")
+                st.write("Mean Dice 93.18%  ·  vCDR MAE 0.04743")
+                st.caption("Historical averages across the test set. Individual image accuracy may differ.")
     else:
         chosen = st.multiselect(
             "Architectures", options=available_models,
@@ -124,26 +127,25 @@ if mode == "Compare models" and len(selected_models) < 2:
     st.stop()
 
 # Image selection and authorization.
-source = st.radio("Image source", ["Demo image", "Upload image"], horizontal=True)
-data = None
-if source == "Demo image":
-    if DEMO_PATH.is_file():
-        data = DEMO_PATH.read_bytes()
+with st.sidebar:
+    st.divider()
+    source = st.radio("Image source", ["Demo image", "Upload image"],
+                      index=0 if DEMO_PATH.is_file() else 1, horizontal=True)
+    data = None
+    if source == "Demo image":
+        if DEMO_PATH.is_file():
+            data = DEMO_PATH.read_bytes()
+        else:
+            st.warning("Demo unavailable. Choose Upload image.")
     else:
-        st.warning("Demo image is missing. Choose Upload image instead.")
-else:
-    st.caption("Use only authorized, de-identified research retinal fundus images.")
-    consent = st.checkbox("I confirm that this is an authorized research fundus image.")
-    uploaded = st.file_uploader(
-        "Upload retinal fundus image",
-        type=["jpg", "jpeg", "png"],
-        max_upload_size=15,
-        disabled=not consent,
-    )
-    if consent and uploaded is not None:
-        data = uploaded.getvalue()
+        consent = st.checkbox("I have permission to use this de-identified research image.")
+        uploaded = st.file_uploader("Fundus image (JPEG or PNG)", type=["jpg", "jpeg", "png"],
+                                    max_upload_size=15, disabled=not consent)
+        if consent and uploaded is not None:
+            data = uploaded.getvalue()
 
 if data is None:
+    st.info("Choose an authorized fundus image in the sidebar to begin.")
     clear_analysis()
     st.stop()
 
@@ -160,11 +162,24 @@ except ValueError as error:
     st.error(str(error))
     st.stop()
 
-st.subheader("Input image")
-show_bgr(image, "Original retinal fundus image", width=500)
+with st.sidebar:
+    st.caption(f"{image.shape[1]} × {image.shape[0]} pixels")
+    button_label = "Analyze image" if mode == "Single model" else f"Compare {len(selected_models)} models"
+    run_requested = st.button(button_label, type="primary", width="stretch")
 
-button_label = "Analyze retinal image" if mode == "Single model" else "Compare selected models"
-if st.button(button_label, type="primary"):
+if not run_requested and st.session_state.get("analysis") is None:
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        show_bgr(image, "Original fundus", width="stretch")
+    with right:
+        st.subheader("Ready for analysis")
+        st.write("Selected models" if len(selected_models) > 1 else "Selected model")
+        for name in selected_models:
+            st.markdown(f"• **{name}**")
+        run_requested = st.button(button_label, type="primary", key="start_analysis", width="stretch")
+        st.caption("Check that the optic disc is visible and in focus before running the analysis.")
+
+if run_requested:
     st.session_state.pop("analysis", None)
     st.session_state.pop("analysis_errors", None)
     results = {}
@@ -187,6 +202,7 @@ if st.button(button_label, type="primary"):
         progress.empty()
     st.session_state["analysis"] = results
     st.session_state["analysis_errors"] = errors
+    st.rerun()
 
 results = st.session_state.get("analysis")
 if results is None:
@@ -252,7 +268,7 @@ def comparison_zip(rows, predictions):
 
 if mode == "Compare models":
     st.divider()
-    st.header("Model comparison")
+    st.subheader("Model comparison")
     st.caption("All selected architectures use the same image and frozen preprocessing. "
                "Without reference masks, differences cannot establish which prediction is more accurate.")
 
@@ -269,44 +285,40 @@ if mode == "Compare models":
             "Parameters (M)": f"{row['parameters'] / 1_000_000:.2f}",
         } for row in rows
     ]
-    st.dataframe(display_rows, hide_index=True)
+    st.dataframe(display_rows, hide_index=True, width="stretch")
     st.caption("Processing times reflect this execution, not a controlled latency benchmark.")
 
-    st.subheader("Segmentation overlays and masks")
-    st.caption("Green contour: optic disc. Red contour: optic cup. All ROI images use the same scale.")
-    for start_index in range(0, len(selected_models), 2):
-        names = selected_models[start_index:start_index + 2]
-        columns = st.columns(2)
-        for column, name in zip(columns, names):
-            with column:
+    view = st.radio("Compare the same view across models",
+                    ["Disc and cup", "Full image", "Disc mask", "Cup mask"],
+                    horizontal=True, key="compare_view")
+    st.caption("Green contour = optic disc   ·   Red contour = optic cup")
+    for start in range(0, len(selected_models), 2):
+        for column, name in zip(st.columns(2, gap="medium"), selected_models[start:start+2]):
+            with column, st.container(border=True):
                 st.markdown(f"**{name}**")
-                prediction = results.get(name)
-                if prediction is None:
-                    st.warning("No segmentation available.")
+                p = results.get(name)
+                if p is None:
+                    st.warning("No result available.")
                     continue
-                if prediction["status"] != "success":
-                    st.warning("Segmentation needs review; measurements unavailable.")
+                if p["status"] != "success":
+                    st.warning("Needs review. Measurements unavailable.")
                 else:
-                    st.caption(
-                        f"Vertical CDR: {format_metric(prediction['vertical_cdr'])} | "
-                        f"Horizontal CDR: {format_metric(prediction['horizontal_cdr'])}"
-                    )
-                roi_overlay = RetinaAnalyzer.create_overlay(
-                    prediction["processed_image"], prediction["roi_od"], prediction["roi_oc"]
-                )
-                show_bgr(roi_overlay, "ONH segmentation overlay", width=300)
-                od_col, oc_col = st.columns(2)
-                with od_col:
-                    st.image(prediction["roi_od"].astype("uint8") * 255, caption="Optic disc")
-                with oc_col:
-                    st.image(prediction["roi_oc"].astype("uint8") * 255, caption="Optic cup")
-                for warning in prediction["warnings"]:
+                    st.caption(f"Vertical CDR {format_metric(p['vertical_cdr'])}  ·  Horizontal CDR {format_metric(p['horizontal_cdr'])}")
+                if view == "Disc and cup":
+                    crop = RetinaAnalyzer.create_overlay(p["processed_image"], p["roi_od"], p["roi_oc"])
+                    show_bgr(crop, "Optic nerve head", width="stretch")
+                elif view == "Full image":
+                    show_bgr(p["overlay"], "Full-resolution overlay", width="stretch")
+                else:
+                    key = "roi_od" if view == "Disc mask" else "roi_oc"
+                    st.image(p[key].astype("uint8") * 255, caption=view, width="stretch")
+                for warning in p["warnings"]:
                     st.warning(warning)
-                with st.expander("Full-resolution overlay"):
-                    show_bgr(prediction["overlay"], "Original image coordinates")
+    with st.expander("Original fundus image"):
+        show_bgr(image, "Original image", width=520)
 
     st.divider()
-    st.header("Export comparison")
+    st.subheader("Export comparison")
     st.caption("Downloads include every selected model's recorded status. Image files are included only for completed predictions.")
     export_cols = st.columns(3)
     export_cols[0].download_button(
@@ -330,54 +342,44 @@ info = get_model_info(model_name)
 result = results[model_name]
 
 st.divider()
-st.header("Segmentation results")
-st.caption(f"Architecture: {result['model']}")
-
+st.subheader(result["model"])
 if result["status"] != "success":
-    st.warning("Segmentation needs review. Morphological measurements are unavailable.")
-else:
-    st.success("Segmentation pipeline completed successfully.")
-
-col1, col2, col3 = st.columns(3)
-with col1:
-    show_bgr(result["original_image"], "Original fundus")
-with col2:
-    show_bgr(result["processed_image"], "Automatically extracted ONH region")
-with col3:
-    show_bgr(result["overlay"], "Full-resolution segmentation overlay")
-
-col4, col5, col6 = st.columns(3)
-with col4:
-    st.image(result["roi_od"].astype("uint8") * 255, caption="Optic disc mask")
-with col5:
-    st.image(result["roi_oc"].astype("uint8") * 255, caption="Optic cup mask")
-with col6:
-    roi_overlay = RetinaAnalyzer.create_overlay(
-        result["processed_image"], result["roi_od"], result["roi_oc"]
-    )
-    show_bgr(roi_overlay, "ROI segmentation overlay")
-
-st.caption("Green contour: optic disc. Red contour: optic cup.")
-
-st.divider()
-st.header("Morphological measurements")
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Vertical CDR", format_metric(result["vertical_cdr"]))
-m2.metric("Horizontal CDR", format_metric(result["horizontal_cdr"]))
-m3.metric("Area ratio", format_metric(result["area_ratio"]))
-m4.metric("Processing time", f'{result["processing_time_ms"] / 1000:.2f} s')
-
+    st.warning("Segmentation needs review. Measurements unavailable.")
 for warning in result["warnings"]:
     st.warning(warning)
+for col, (label, key) in zip(st.columns(4), [
+    ("Vertical CDR", "vertical_cdr"), ("Horizontal CDR", "horizontal_cdr"),
+    ("Cup / disc area", "area_ratio"), ("Processing time", "processing_time_ms")
+]):
+    value = result[key]
+    if key == "processing_time_ms":
+        display = f"{value / 1000:.2f} s"
+    else:
+        display = format_metric(value) if result["status"] == "success" else "—"
+    col.metric(label, display)
 
-st.caption(
-    "These are experimental morphological estimates. CDR alone cannot diagnose "
-    "or rule out glaucoma. Successful processing does not guarantee an accurate "
-    "segmentation."
-)
-
+overview, masks, original = st.tabs(["Segmentation", "Binary masks", "Original image"])
+with overview:
+    st.caption("Green contour = optic disc   ·   Red contour = optic cup")
+    full, focus = st.columns([1.17, 1], gap="medium")
+    with full:
+        show_bgr(result["overlay"], "Full fundus overlay", width="stretch")
+    with focus:
+        crop = RetinaAnalyzer.create_overlay(result["processed_image"], result["roi_od"], result["roi_oc"])
+        show_bgr(crop, "Optic nerve head detail", width="stretch")
+with masks:
+    for column, key, label in zip(st.columns(2), ["roi_od", "roi_oc"], ["Optic disc", "Optic cup"]):
+        with column:
+            st.image(result[key].astype("uint8") * 255, caption=label, width="stretch")
+with original:
+    full, focus = st.columns([1.17, 1], gap="medium")
+    with full:
+        show_bgr(result["original_image"], "Original fundus", width="stretch")
+    with focus:
+        show_bgr(result["processed_image"], "Preprocessed region", width="stretch")
+st.caption("Inspect both boundaries before interpreting the measurements. A completed analysis can still contain segmentation errors.")
 st.divider()
-st.header("Export results")
+st.subheader("Export results")
 report = result_report(model_name, result)
 prefix = Path(info["filename"]).stem
 d1, d2, d3, d4 = st.columns(4)

@@ -10,6 +10,8 @@ RetinaAI is a research-oriented deep learning application for automated optic di
 
 ## Features
 
+- Interactive segmentation, mask and original-image tabs, plus a synchronized view selector across models.
+- Local REST API with interactive documentation and JSON measurement reports.
 - Automated optic nerve head (ONH) localization and region of interest (ROI) extraction.
 - Four selectable segmentation architectures, with MobileNetV2 U-Net as the preferred default.
 - Single-model inference and side-by-side comparative analysis using the same input image.
@@ -230,6 +232,18 @@ Open the local URL printed by Streamlit, usually http://localhost:8501.
 
 Select single-model or comparison mode, choose the architecture(s), select a demo or authorized upload, run inference and inspect the masks, overlays and measurements. Download the research outputs if required. Use only images that you have permission to process; do not upload identifiable patient images. Local execution is not a claim of regulatory compliance.
 
+## Local inference API
+
+The dashboard and FastAPI independently use the same CPU inference engine. After installing the application dependencies and providing the authorized checkpoints, run the following from the repository root.
+
+```bash
+python -m pip install -r requirements-api.txt
+python -m pip check
+python -m uvicorn retina_api:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) to try the API. Use GET /health for liveness, GET /models for checkpoint availability, POST /predict for one model, and POST /compare for two to four models. See the [API guide](docs/API.md) for request examples and upload restrictions. Keep this service local and use only authorized, de-identified research images.
+
 ## Testing and continuous integration
 
 Install the development requirements alongside the application dependencies:
@@ -278,6 +292,17 @@ python test_real_inference.py
 
 These checks cover software behavior and model compatibility; passing tests does not validate segmentation quality or clinical usefulness.
 
+### API verification
+
+Install the API dependencies above, then run the following separately from pytest.
+
+```bash
+python -m unittest discover -s api_checks -v
+python check_api_local.py
+```
+
+The first command runs 10 controlled endpoint checks. The second needs all four frozen checkpoints and the authorized demo image. It compares 12 API measurements with direct inference. A separate GitHub Actions workflow runs the controlled endpoint checks.
+
 ## Technical documentation
 
 - [System architecture](docs/ARCHITECTURE.md)
@@ -293,7 +318,7 @@ With the authorized local research files and checkpoints present, the aggregatio
 
 - Python, PyTorch, torchvision and Segmentation Models PyTorch
 - OpenCV, Albumentations, NumPy and Pillow
-- Streamlit
+- Streamlit, FastAPI and Uvicorn
 - pytest, Git and GitHub Actions
 
 ## Limitations and intended use
@@ -320,7 +345,7 @@ With the authorized local research files and checkpoints present, the aggregatio
 - [ ] Reproducible held-out evaluation of the deployed pipeline
 - [ ] External dataset validation
 - [ ] Docker containerization
-- [ ] FastAPI inference backend
+- [x] FastAPI local inference and endpoint tests
 - [ ] React and TypeScript frontend
 - [ ] ONNX evaluation and inference optimization
 - [ ] Cloud deployment and delivery automation

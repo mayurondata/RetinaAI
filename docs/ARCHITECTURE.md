@@ -65,6 +65,6 @@ These bounding-box-based estimates are not clinical measurements. The system wit
 
 Single-model mode selects one available checkpoint. Comparison mode requires two or more and runs them sequentially on the same input image. Green contours indicate OD and red contours indicate OC. Model resources are cached separately from input images; outputs are invalidated when the input or model selection changes. The UI does not assign glaucoma diagnoses.
 
-The CPU Streamlit deployment is intentionally monolithic for now. A FastAPI boundary and separate frontend are planned, not part of the implemented architecture.
+Streamlit and [FastAPI](API.md) are independent entry points to the same local CPU engine. Streamlit displays masks and overlays. The API returns JSON measurements. Each process maintains its own model cache. Neither service requires the other to be running.
 
 Related: [MODEL_CARD.md](MODEL_CARD.md), [DATASET.md](DATASET.md), [TESTING.md](TESTING.md).

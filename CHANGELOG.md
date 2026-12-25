@@ -6,6 +6,9 @@ All notable changes to RetinaAI will be documented here.
 
 ### Added
 
+- Local FastAPI measurement endpoints, interactive Swagger documentation and a separate API CI workflow.
+- Single-model image tabs, measurement cards and synchronized comparison views in Streamlit.
+- Ten controlled API checks and a local four-model comparison against direct inference.
 - Training-compatible custom Vanilla U-Net and Attention U-Net architecture definitions.
 - Generalized model registry and loader for Vanilla U-Net, MobileNetV2 U-Net, ResNet34 U-Net and Attention U-Net.
 - Per-model checkpoint verification, including SHA-256 integrity, frozen preprocessing metadata, strict state-dictionary loading and expected parameter counts.
@@ -48,7 +51,6 @@ These are software verification results, not new segmentation accuracy or clinic
 - Research artifact organization and distribution permissions; full prediction-level provenance and deployed evaluation remain pending.
 - Reproducible held-out evaluation of the deployed pipeline and external dataset validation.
 - Docker containerization.
-- FastAPI inference backend.
 - React and TypeScript dashboard.
 - ONNX model export and performance assessment.
 - Cloud deployment and continuous delivery.

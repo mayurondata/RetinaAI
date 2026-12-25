@@ -61,6 +61,10 @@ python scripts/audit_retinaai_research.py
 
 This opt-in script checks the saved research metrics and frozen checkpoints using private local artifacts. It passed on all four models on 20 December 2026. It is not included in the 56-test pytest count and should not run in public CI with missing research assets.
 
+## API checks
+
+Run `python -m unittest discover -s api_checks -v` after installing requirements-api.txt. The 10 controlled checks run separately from pytest in the RetinaAI API checks workflow. The local `python check_api_local.py` check uses four actual checkpoints and the authorized demo image to compare 12 measurements against direct CPU predictions. See [API.md](API.md).
+
 ## Verification boundaries
 
 Passing automated tests establishes the specific software behaviors tested. It does not establish segmentation quality, clinical safety or clinical validation. The planned held-out deployment and external-data evaluations are separate from the software test suite.
