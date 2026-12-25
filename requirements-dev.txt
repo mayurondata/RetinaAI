@@ -1,0 +1,2 @@
+# Install alongside the existing application dependencies.
+pytest>=8.4,<10
