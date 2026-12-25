@@ -53,3 +53,5 @@ build/
 
 # Generated inference test results
 inference_test_outputs/
+# Private research artifacts
+/research/
