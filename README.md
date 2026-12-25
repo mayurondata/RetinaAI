@@ -1,47 +1,59 @@
-# RetinaAI — Retinal Fundus Image Segmentation
+# RetinaAI · Retinal fundus segmentation
 
 [![RetinaAI CI](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mayurondata/RetinaAI/actions/workflows/ci.yml)
 [![API checks](https://github.com/mayurondata/RetinaAI/actions/workflows/retina-api.yml/badge.svg?branch=main)](https://github.com/mayurondata/RetinaAI/actions/workflows/retina-api.yml)
 
-RetinaAI is a research-oriented deep learning application for automated optic disc (OD) and optic cup (OC) segmentation from retinal fundus images. It estimates vertical and horizontal cup-to-disc ratios (CDR) and cup-to-disc area ratio, visualizes segmentation boundaries, and supports interactive comparison of four trained U-Net architectures.
+[Release v2.0.0](https://github.com/mayurondata/RetinaAI/releases/tag/v2.0.0) · [Results](#results) · [Installation](#installation) · [API](#local-inference-api) · [Documentation](#technical-documentation)
 
-**Version 2.0.0** · Streamlit dashboard and local FastAPI service. Inference requires separately obtained, authorized model checkpoints.
+RetinaAI segments the **optic disc** and **optic cup** in a retinal fundus photograph. Inspect the predicted boundaries in Streamlit, compare four U-Net models on the same image, or request measurements from a local FastAPI service.
 
-> Research and educational use only. RetinaAI has not been clinically validated. Its measurements are experimental estimates, not diagnoses, and must not be used to diagnose or rule out glaucoma.
+> **Research and education only.** RetinaAI has not been clinically validated. It cannot diagnose or rule out glaucoma.
 
-## Features
+## Dashboard
 
-- Interactive segmentation, mask and original-image tabs, plus a synchronized view selector across models.
-- Local REST API with interactive documentation and JSON measurement reports.
-- Automated optic nerve head (ONH) localization and region of interest (ROI) extraction.
-- Four selectable segmentation architectures, with MobileNetV2 U-Net as the preferred default.
-- Single-model inference and side-by-side comparative analysis using the same input image.
-- CLAHE-based enhancement, frozen model preprocessing and anatomical mask postprocessing.
-- Vertical CDR, horizontal CDR, cup-to-disc area ratio and processing time.
-- Binary masks, ROI overlays and full-resolution overlays.
-- Downloadable per-model masks, overlays and JSON measurements; comparative CSV, JSON and ZIP exports.
-- CPU inference, model checkpoint integrity verification and error handling.
-- Automated unit and integration tests, with GitHub Actions continuous integration.
+![MobileNetV2 U-Net results showing the full retina, a close-up of the optic nerve head and measurement cards](docs/images/single-model.webp)
 
-## Inference architecture
+Green outlines the predicted disc and red outlines the cup. On this image, MobileNetV2 U-Net estimated a vertical cup-to-disc ratio (CDR) of **0.7312** and a horizontal CDR of **0.7594**.
 
-```mermaid
-flowchart TD
-    A[Authorized retinal fundus image] --> B[Image decoding and validation]
-    B --> C[ONH localization and ROI extraction]
-    C --> D[CLAHE and frozen normalization]
-    D --> E[Selected segmentation model]
-    E --> F[OD and OC probability maps]
-    F --> G[Thresholding and anatomical postprocessing]
-    G --> H[CDR and area ratio estimation]
-    G --> I[Mask restoration to original coordinates]
-    H --> J[Streamlit dashboard and export]
-    I --> J
-```
+<details>
+<summary>Compare four models on the same image</summary>
 
-The comparison mode runs selected models sequentially on the same fundus image and displays their results together. The preprocessing and postprocessing pipeline is shared across architectures. Outputs that fail the segmentation checks are marked for review rather than assigned misleading measurements.
+![Comparison table for all four models with the first two overlays fully visible](docs/images/comparison.webp)
 
-The models use RGB inputs at 512 × 512 pixels, ImageNet normalization and two independent output channels (OD and OC). The segmentation probability threshold is 0.5, distinct from any experimental CDR threshold. Postprocessing retains the largest connected components and enforces cup containment within the optic disc. The shared pipeline restores the masks to the original image coordinates.
+The vertical CDR ranges from 0.6393 to 0.7312. The differences show how much the predictions vary. Determining which contour is closest to the reference requires expert annotations.
+
+</details>
+
+<details>
+<summary>Choose a model and preview the input</summary>
+
+![Streamlit sidebar with MobileNetV2 U-Net selected and the fundus image ready for analysis](docs/images/input.webp)
+
+</details>
+
+## Results
+
+In the recorded **51-image Drishti-GS test set**, MobileNetV2 U-Net had the highest mean Dice and the lowest vertical CDR error. It was also the smallest model at 4.14 million parameters (16.04 MiB).
+
+![Recorded model comparison showing mean Dice and vertical CDR error for four U-Net architectures](docs/images/benchmark.svg)
+
+<details>
+<summary>Disc and cup scores, dataset split and audit details</summary>
+
+Historical results from the 51-image Drishti-GS test partition:
+
+| Architecture | OD Dice | OC Dice | Mean Dice | vCDR MAE |
+|---|---:|---:|---:|---:|
+| Vanilla U-Net | 95.72% | 86.47% | 91.09% | 0.0662 |
+| **MobileNetV2 U-Net** | **96.79%** | **89.57%** | **93.18%** | **0.0474** |
+| ResNet34 U-Net | 95.95% | 88.93% | 92.44% | 0.0700 |
+| Attention U-Net | 95.84% | 87.00% | 91.42% | 0.0590 |
+
+MobileNetV2 U-Net also recorded a vCDR RMSE of 0.0609, valid CDR estimates on 51/51 test images, and zero anatomical containment violations after postprocessing.
+
+Dice measures mask overlap with the annotated reference. vCDR MAE measures absolute error in vertical CDR estimation. These are dataset-level results, not confidence scores for individual uploaded images.
+
+**Evidence boundary:** These metrics are historical research results, not a fresh evaluation by the V2 application or CI. On 20 December 2026, all four frozen checkpoint hashes and epochs, saved validation/ablation summaries and held-out aggregates were checked. An Attention U-Net baseline reporting error (epoch 27 instead of 76, with stale metrics) was corrected in separate audited copies; the original records were preserved and all four held-out summaries matched. This audit reaggregated saved records, not new predictions. A complete held-out reevaluation of the deployed pipeline, external validation and clinical validation remain outstanding. See [Experimental results and audit trail](docs/EXPERIMENTAL_RESULTS.md).
 
 ## Dataset and experimental design
 
@@ -58,120 +70,15 @@ The original 50-image training partition was divided into 40 training and 10 val
 
 Dataset reference: Sivaswamy et al., [Drishti-GS: Retinal image dataset for optic nerve head (ONH) segmentation](https://doi.org/10.1109/ISBI.2014.6867807), IEEE ISBI 2014.
 
-## Model library
+</details>
 
-All four architectures are integrated into the application. The model loader reconstructs the original architecture and verifies the checkpoint against its frozen SHA-256 digest, metadata, expected parameter count and state dictionary.
+## Using RetinaAI
 
-| Architecture | Parameters | Checkpoint size | Checkpoint epoch |
-|---|---:|---:|---:|
-| Vanilla U-Net | 7,763,074 | 29.68 MiB | 88 |
-| **MobileNetV2 U-Net** | **4,135,202** | **16.04 MiB** | 40 |
-| ResNet34 U-Net | 22,569,314 | 86.26 MiB | 27 |
-| Attention U-Net | 7,850,838 | 30.02 MiB | 76 |
+- **Single model** — Select a checkpoint and inspect the original image, binary masks and segmentation overlays. Export masks, the overlay and JSON measurements.
+- **Compare models** — Select two to four architectures. Switch all panels between close-ups, full images and masks. Export the comparison as CSV, JSON or ZIP.
+- **Local API** — Request measurements from Python or another client. Streamlit and FastAPI use the same inference engine and run independently.
 
-MobileNetV2 U-Net is the preferred default because of its recorded segmentation performance and computational efficiency. The other three architectures are available for comparative research, not merely offline benchmarks.
-
-## Recorded held-out test-set performance
-
-Historical results from the 51-image Drishti-GS test partition:
-
-| Architecture | OD Dice | OC Dice | Mean Dice | vCDR MAE |
-|---|---:|---:|---:|---:|
-| Vanilla U-Net | 95.72% | 86.47% | 91.09% | 0.0662 |
-| **MobileNetV2 U-Net** | **96.79%** | **89.57%** | **93.18%** | **0.0474** |
-| ResNet34 U-Net | 95.95% | 88.93% | 92.44% | 0.0700 |
-| Attention U-Net | 95.84% | 87.00% | 91.42% | 0.0590 |
-
-MobileNetV2 U-Net also recorded a vCDR RMSE of 0.0609, valid CDR estimates on 51/51 test images, and zero anatomical containment violations after postprocessing.
-
-Dice measures mask overlap with the annotated reference; vCDR MAE measures absolute error in vertical CDR estimation. These are dataset-level results, not confidence scores for individual uploaded images.
-
-**Evidence boundary:** These metrics are historical research results, not a fresh evaluation by the V2 application or CI. On 20 December 2026, all four frozen checkpoint hashes and epochs, saved validation/ablation summaries and held-out aggregates were checked. An Attention U-Net baseline reporting error (epoch 27 instead of 76, with stale metrics) was corrected in separate audited copies; the original records were preserved and all four held-out summaries matched. This audit reaggregated saved records, not new predictions. A complete held-out reevaluation of the deployed pipeline, external validation and clinical validation remain outstanding. See [Experimental results and audit trail](docs/EXPERIMENTAL_RESULTS.md).
-
-## Recorded computational efficiency
-
-| Architecture | Mean CPU model inference latency |
-|---|---:|
-| Vanilla U-Net | 1615.42 ms |
-| MobileNetV2 U-Net | **298.89 ms** |
-| ResNet34 U-Net | 669.52 ms |
-| Attention U-Net | 1674.95 ms |
-
-In the original benchmark (30 runs per architecture, two CPU threads), MobileNetV2 U-Net used approximately 46.73% fewer parameters, a 45.95% smaller checkpoint and achieved approximately 5.40× faster model inference than Vanilla U-Net.
-
-These were model-only latencies, not end-to-end application times. Hardware and environment differences affect performance; a fully specified deployment benchmark remains to be documented.
-
-## Anatomical postprocessing
-
-The historical Vanilla U-Net validation ablation compared raw predictions against anatomically corrected predictions.
-
-| Metric | Raw prediction | Corrected prediction |
-|---|---:|---:|
-| OD Dice | 0.9622 | 0.9667 |
-| OC Dice | 0.8596 | 0.8610 |
-| Mean Dice | 0.9109 | 0.9138 |
-| vCDR MAE | 0.1631 | 0.0768 |
-| vCDR RMSE | 0.2240 | 0.0873 |
-| Anatomical violations | 2 | 0 |
-
-The recorded vCDR MAE reduction was approximately 52.9% on that validation partition. This does not demonstrate generalization to other datasets.
-
-## Historical CDR-based classification experiment
-
-An exploratory MobileNetV2 vCDR threshold of 0.69 was selected on the 10-image validation partition and evaluated on the 51-image held-out test partition.
-
-| Metric | Recorded result |
-|---|---:|
-| Accuracy | 78.43% |
-| Sensitivity | 86.84% |
-| Specificity | 53.85% |
-| Balanced accuracy | 70.34% |
-| Precision | 84.62% |
-| F1 score | 85.71% |
-| ROC-AUC | 0.8704 |
-
-The threshold is retained as experimental MobileNetV2 metadata. It is not a clinically validated cutoff and is not transferred to the other models. The V2 dashboard emphasizes anatomical measurements and does not display diagnostic glaucoma labels or threshold-based diagnostic flags.
-
-## Repository structure
-
-Key source files and directories:
-
-```text
-RetinaAI/
-├── .github/workflows/ci.yml       # Automated CI
-├── .streamlit/                    # Streamlit configuration
-├── assets/                        # Local authorized demo image (optional)
-├── models/                        # Local frozen checkpoints
-├── docs/                          # Technical documentation
-├── scripts/
-│   └── audit_retinaai_research.py  # Local research aggregation audit
-├── retinaai/
-│   ├── __init__.py
-│   ├── architectures.py           # Custom training-compatible architectures
-│   ├── core.py                    # Inference, masks and measurements
-│   ├── model_loader.py            # Registry and checkpoint verification
-│   ├── quality_checks.py
-│   └── settings.json              # Frozen research configuration
-├── tests/
-│   ├── test_core.py
-│   ├── test_quality_checks.py
-│   ├── test_model_loader_unit.py
-│   ├── test_inference_pipeline.py
-│   └── test_real_model_integration.py
-├── app.py                         # Single and comparative dashboard
-├── inspect_checkpoints.py
-├── verify_models.py
-├── test_model_loader.py
-├── test_real_inference.py
-├── pytest.ini
-├── requirements-torch.txt
-├── requirements.txt
-├── requirements-dev.txt
-├── CHANGELOG.md
-└── README.md
-```
-
-A local `research/` directory contains the original private exports and separate audited copies. Its contents are not included in this public setup.
+**Before you start**, you need an authorized frozen checkpoint for each model you run. The repository excludes the weights, original dataset and standalone demo image. You can run the core unit tests without those files.
 
 ## Installation
 
@@ -245,6 +152,110 @@ python -m uvicorn retina_api:app --host 127.0.0.1 --port 8000
 
 Open [Swagger UI](http://127.0.0.1:8000/docs) to try the API. Use GET /health for liveness, GET /models for checkpoint availability, POST /predict for one model, and POST /compare for two to four models. See the [API guide](docs/API.md) for request examples and upload restrictions. Keep this service local and use only authorized, de-identified research images.
 
+## How inference works
+
+```mermaid
+flowchart TD
+    A[Authorized retinal fundus image] --> B[Image decoding and validation]
+    B --> C[ONH localization and ROI extraction]
+    C --> D[CLAHE and frozen normalization]
+    D --> E[Selected segmentation model]
+    E --> F[OD and OC probability maps]
+    F --> G[Thresholding and anatomical postprocessing]
+    G --> H[CDR and area ratio estimation]
+    G --> I[Mask restoration to original coordinates]
+    H --> J[Streamlit dashboard and export]
+    I --> J
+```
+
+The comparison mode runs selected models sequentially on the same fundus image and displays their results together. The preprocessing and postprocessing pipeline is shared across architectures. Outputs that fail the segmentation checks are marked for review rather than assigned misleading measurements.
+
+The models use RGB inputs at 512 × 512 pixels, ImageNet normalization and two independent output channels (OD and OC). The segmentation probability threshold is 0.5, distinct from any experimental CDR threshold. Postprocessing retains the largest connected components and enforces cup containment within the optic disc. The shared pipeline restores the masks to the original image coordinates.
+
+<details>
+<summary>Model sizes, checkpoint epochs and CPU benchmark</summary>
+
+## Model library
+
+All four architectures are integrated into the application. The model loader reconstructs the original architecture and verifies the checkpoint against its frozen SHA-256 digest, metadata, expected parameter count and state dictionary.
+
+| Architecture | Parameters | Checkpoint size | Checkpoint epoch |
+|---|---:|---:|---:|
+| Vanilla U-Net | 7,763,074 | 29.68 MiB | 88 |
+| **MobileNetV2 U-Net** | **4,135,202** | **16.04 MiB** | 40 |
+| ResNet34 U-Net | 22,569,314 | 86.26 MiB | 27 |
+| Attention U-Net | 7,850,838 | 30.02 MiB | 76 |
+
+MobileNetV2 U-Net is the preferred default because of its recorded segmentation performance and computational efficiency. The other three architectures are available for comparative research, not merely offline benchmarks.
+
+## Recorded held-out test-set performance
+
+Historical results from the 51-image Drishti-GS test partition:
+
+| Architecture | OD Dice | OC Dice | Mean Dice | vCDR MAE |
+|---|---:|---:|---:|---:|
+| Vanilla U-Net | 95.72% | 86.47% | 91.09% | 0.0662 |
+| **MobileNetV2 U-Net** | **96.79%** | **89.57%** | **93.18%** | **0.0474** |
+| ResNet34 U-Net | 95.95% | 88.93% | 92.44% | 0.0700 |
+| Attention U-Net | 95.84% | 87.00% | 91.42% | 0.0590 |
+
+MobileNetV2 U-Net also recorded a vCDR RMSE of 0.0609, valid CDR estimates on 51/51 test images, and zero anatomical containment violations after postprocessing.
+
+Dice measures mask overlap with the annotated reference. vCDR MAE measures absolute error in vertical CDR estimation. These are dataset-level results, not confidence scores for individual uploaded images.
+
+**Evidence boundary:** These metrics are historical research results, not a fresh evaluation by the V2 application or CI. On 20 December 2026, all four frozen checkpoint hashes and epochs, saved validation/ablation summaries and held-out aggregates were checked. An Attention U-Net baseline reporting error (epoch 27 instead of 76, with stale metrics) was corrected in separate audited copies; the original records were preserved and all four held-out summaries matched. This audit reaggregated saved records, not new predictions. A complete held-out reevaluation of the deployed pipeline, external validation and clinical validation remain outstanding. See [Experimental results and audit trail](docs/EXPERIMENTAL_RESULTS.md).
+
+## Recorded computational efficiency
+
+| Architecture | Mean CPU model inference latency |
+|---|---:|
+| Vanilla U-Net | 1615.42 ms |
+| MobileNetV2 U-Net | **298.89 ms** |
+| ResNet34 U-Net | 669.52 ms |
+| Attention U-Net | 1674.95 ms |
+
+In the original benchmark (30 runs per architecture, two CPU threads), MobileNetV2 U-Net used approximately 46.73% fewer parameters, a 45.95% smaller checkpoint and achieved approximately 5.40× faster model inference than Vanilla U-Net.
+
+These were model-only latencies, not end-to-end application times. Hardware and environment differences affect performance; a fully specified deployment benchmark remains to be documented.
+
+</details>
+
+<details>
+<summary>Postprocessing study and historical classification experiment</summary>
+
+## Anatomical postprocessing
+
+The historical Vanilla U-Net validation ablation compared raw predictions against anatomically corrected predictions.
+
+| Metric | Raw prediction | Corrected prediction |
+|---|---:|---:|
+| OD Dice | 0.9622 | 0.9667 |
+| OC Dice | 0.8596 | 0.8610 |
+| Mean Dice | 0.9109 | 0.9138 |
+| vCDR MAE | 0.1631 | 0.0768 |
+| vCDR RMSE | 0.2240 | 0.0873 |
+| Anatomical violations | 2 | 0 |
+
+The recorded vCDR MAE reduction was approximately 52.9% on that validation partition. This does not demonstrate generalization to other datasets.
+
+## Historical CDR-based classification experiment
+
+An exploratory MobileNetV2 vCDR threshold of 0.69 was selected on the 10-image validation partition and evaluated on the 51-image held-out test partition.
+
+| Metric | Recorded result |
+|---|---:|
+| Accuracy | 78.43% |
+| Sensitivity | 86.84% |
+| Specificity | 53.85% |
+| Balanced accuracy | 70.34% |
+| Precision | 84.62% |
+| F1 score | 85.71% |
+| ROC-AUC | 0.8704 |
+
+The threshold is retained as experimental MobileNetV2 metadata. It is not a clinically validated cutoff and is not transferred to the other models. The V2 dashboard emphasizes anatomical measurements and does not display diagnostic glaucoma labels or threshold-based diagnostic flags.
+
+</details>
+
 ## Testing and continuous integration
 
 Install the development requirements alongside the application dependencies:
@@ -275,8 +286,8 @@ python -m pytest -v
 |---|---|
 | Unit and synthetic inference tests | 52 passed |
 | Local real-checkpoint integration tests | 4 passed |
-| Complete local test suite | 56 passed |
-| Core and API workflows on `main` | Passed at `7bf50f2` |
+| Local pytest suite | 56 passed |
+| Core and API workflows on `main` | Passed at `7349fee` |
 | Four-model checkpoint verification | 4/4 passed |
 | Real fundus image inference | 4/4 passed |
 
@@ -306,6 +317,7 @@ The first command runs 10 controlled endpoint checks. The second needs all four 
 
 ## Technical documentation
 
+- [API endpoints and examples](docs/API.md)
 - [System architecture](docs/ARCHITECTURE.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Dataset and preprocessing](docs/DATASET.md)
@@ -329,27 +341,8 @@ With the authorized local research files and checkpoints present, the aggregatio
 - Automatic ONH localization and segmentation can fail on unfamiliar image distributions, acquisition devices or poor-quality fundus images.
 - Cup containment is an anatomical constraint, not proof of an accurate segmentation.
 - CDR estimates do not constitute a glaucoma diagnosis, and the historical classification experiment has limited specificity.
-- The deployment pipeline requires a complete held-out test-set reevaluation.
+- The full v2.0.0 inference pipeline has yet to be reevaluated on the held-out set.
 - Research artifacts, model redistribution permissions and a fully reproducible training workflow still need to be finalized.
-
-## Roadmap
-
-- [x] Drishti-GS preparation, training and comparative research evaluation
-- [x] Four U-Net architecture implementations
-- [x] Anatomical postprocessing and CDR estimation
-- [x] Frozen model registry and checkpoint verification
-- [x] CPU-compatible Streamlit single-model and comparison dashboard
-- [x] Local automated tests and GitHub Actions CI
-- [x] Research aggregate audit and correction trail
-- [x] Technical documentation
-- [ ] Review permissions and organize research artifacts for release
-- [ ] Reproducible held-out evaluation of the deployed pipeline
-- [ ] External dataset validation
-- [ ] Docker containerization
-- [x] FastAPI local inference and endpoint tests
-- [ ] React and TypeScript frontend
-- [ ] ONNX evaluation and inference optimization
-- [ ] Cloud deployment and delivery automation
 
 ## Author
 
